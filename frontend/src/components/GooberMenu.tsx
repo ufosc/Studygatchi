@@ -4,7 +4,7 @@ import "./GooberMenu.css";
 import GooberBackground from "../assets/backgrounds/placeholder.jpg"
 import GooberImg from "../assets/goobers/goober-panda.png";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import GooberInfo from "./GooberInfo";
 import GooberPlayMenu from "./GooberPlayMenu";
 import GooberFoodMenu from "./GooberFoodMenu";
@@ -19,6 +19,7 @@ interface Props {
   level: number;
   money: number;
   currentHealth: number;
+  isBreak: boolean;
 }
 
 export default function GooberMenu({
@@ -30,9 +31,14 @@ export default function GooberMenu({
   level,
   money,
   currentHealth,
+  isBreak,
 }: Props) {
   const gooberName = "Goober";
   const [currentPage, setPage] = useState("home");
+
+  useEffect(() => {
+    if (!isBreak) setPage("home");
+  }, [isBreak]);
 
   return (
     <div className="card bCard" style={{
@@ -62,7 +68,7 @@ export default function GooberMenu({
 
       <div
         className="card-body"
-        style={{ spanAlign: "center", padding: 0 }}
+        style={{ padding: 0 }}
       >
         <div
           style={{
@@ -141,6 +147,7 @@ export default function GooberMenu({
               (currentPage === "food" ? "active" : "")
             }
             onClick={() => setPage("food")}
+            disabled={!isBreak}
           >
             Food
           </button>
@@ -151,6 +158,7 @@ export default function GooberMenu({
               (currentPage === "play" ? "active" : "")
             }
             onClick={() => setPage("play")}
+            disabled={!isBreak}
           >
             Play
           </button>
@@ -161,6 +169,7 @@ export default function GooberMenu({
               (currentPage === "gift" ? "active" : "")
             }
             onClick={() => setPage("gift")}
+            disabled={!isBreak}
           >
             Gift
           </button>
@@ -186,6 +195,7 @@ export default function GooberMenu({
               level={level}
               money={money}
               currentHealth={currentHealth}
+              isBreak={isBreak}
             />
           )}
           {currentPage == "play" && <GooberPlayMenu pageSetter={setPage} />}

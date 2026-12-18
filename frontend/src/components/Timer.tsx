@@ -3,6 +3,10 @@ import "./Timer.css";
 
 type SessionType = "Work" | "Short Break" | "Long Break";
 
+interface Props {
+  onSessionChange?: (session: SessionType) => void;
+}
+
 const formatTime = (seconds: number) => {
   const m = Math.floor(seconds / 60)
     .toString()
@@ -13,7 +17,7 @@ const formatTime = (seconds: number) => {
   return `${m}:${s}`;
 };
 
-export default function Timer() {
+export default function Timer({ onSessionChange }: Props) {
   // settings (minutes)
   const [workMins, setWorkMins] = useState<number>(25);
   const [shortBreakMins, setShortBreakMins] = useState<number>(5);
@@ -36,6 +40,10 @@ export default function Timer() {
       : longBreakMins * 60;
 
   const progress = secondsLeft / totalSeconds;
+
+  useEffect(() => {
+    onSessionChange?.(session);
+  }, [session, onSessionChange]);
 
   useEffect(() => {
     // Only update when settings change AND timer is not running
