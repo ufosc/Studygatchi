@@ -1272,6 +1272,7 @@ class TestTaskDeletion:
         assert response.status_code == status.HTTP_404_NOT_FOUND
 
 
+@pytest.mark.required
 @pytest.mark.sites
 class TestAddProhibitedSite:
     def test_add_site_authenticated(self, api_client: APIClient, test_user: StudyUser) -> None:
