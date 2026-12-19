@@ -1284,7 +1284,7 @@ class TestAddProhibitedSite:
         site = BannedSite.objects.get(url="https://www.youtube.com")
         assert site.user == test_user
 
-    def test_add_site_unauthenticated(self, api_client: APIClient) -> None:
+    def test_add_site_unauthenticated(self, api_client: APIClient, db: Any) -> None:
         data = {"url": "https://www.youtube.com"}
 
         response = api_client.post("/api/add_prohibited_site/", data, format="json")
