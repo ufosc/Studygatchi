@@ -5,7 +5,7 @@ from django.contrib.auth import get_user_model
 from django.utils import timezone
 from rest_framework import serializers
 
-from .models import StudyUser, Task
+from .models import BannedSite, StudyUser, Task
 
 # TODO Add docstrings to each of these functions to help newcomers understand what they do
 
@@ -55,3 +55,11 @@ class TaskSerializer(serializers.HyperlinkedModelSerializer):
             raise serializers.ValidationError("Reward exceeds permitted amount")
 
         return value
+
+
+class BannedSiteSerializer(serializers.ModelSerializer):
+    user = serializers.HiddenField(default=serializers.CurrentUserDefault())
+
+    class Meta:  # type: ignore
+        model = BannedSite
+        fields = ["id", "url", "user"]
