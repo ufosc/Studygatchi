@@ -6,7 +6,7 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.test import APIClient
 
-from .models import StudyUser, Task
+from .models import BannedSite, StudyUser, Task
 
 # TODO Add docstrings to each of these functions to help newcomers understand what they do
 
@@ -1075,6 +1075,7 @@ class TestTaskUpdate:
         assert test_task.name == "Valid Update"
 
 
+@pytest.mark.required
 @pytest.mark.tasks
 class TestTaskDeletion:
     def test_delete_task_authenticated_owner(
@@ -1269,6 +1270,104 @@ class TestTaskDeletion:
         response = api_client.delete(f"/api/delete_task/{deleted_id}/")
 
         assert response.status_code == status.HTTP_404_NOT_FOUND
+
+
+@pytest.mark.required
+@pytest.mark.sites
+class TestAddProhibitedSite:
+    def test_add_site_authenticated(self, api_client: APIClient, test_user: StudyUser) -> None:
+        api_client.force_authenticate(user=test_user)
+        data = {"url": "https://www.youtube.com"}
+
+        response = api_client.post("/api/add_prohibited_site/", data, format="json")
+
+        assert response.status_code == status.HTTP_201_CREATED
+        site = BannedSite.objects.get(url="https://www.youtube.com")
+        assert site.user == test_user
+
+    def test_add_site_unauthenticated(self, api_client: APIClient, db: Any) -> None:
+        data = {"url": "https://www.youtube.com"}
+
+        response = api_client.post("/api/add_prohibited_site/", data, format="json")
+
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+        assert BannedSite.objects.count() == 0
+
+    def test_add_site_empty_payload(self, api_client: APIClient, test_user: StudyUser) -> None:
+        api_client.force_authenticate(user=test_user)
+
+        response = api_client.post("/api/add_prohibited_site/", {}, format="json")
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert BannedSite.objects.count() == 0
+
+    def test_add_site_invalid_url(self, api_client: APIClient, test_user: StudyUser) -> None:
+        """URLField validation should reject strings that aren't URLs."""
+        api_client.force_authenticate(user=test_user)
+
+        response = api_client.post("/api/add_prohibited_site/", {"url": "not-a-url"}, format="json")
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert BannedSite.objects.count() == 0
+
+    def test_add_site_url_exceeds_max_length(
+        self, api_client: APIClient, test_user: StudyUser
+    ) -> None:
+        """url has max_length=200, so a longer URL should be rejected."""
+        api_client.force_authenticate(user=test_user)
+        long_url = "https://example.com/" + "a" * 200
+
+        response = api_client.post("/api/add_prohibited_site/", {"url": long_url}, format="json")
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+
+    def test_add_site_duplicate_for_same_user_rejected(
+        self, api_client: APIClient, test_user: StudyUser
+    ) -> None:
+        """The unique_per_user constraint should surface as a 400, not a 500."""
+        BannedSite.objects.create(url="https://www.youtube.com", user=test_user)
+        api_client.force_authenticate(user=test_user)
+
+        response = api_client.post(
+            "/api/add_prohibited_site/", {"url": "https://www.youtube.com"}, format="json"
+        )
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert BannedSite.objects.filter(user=test_user).count() == 1
+
+    def test_add_site_same_url_allowed_for_different_users(
+        self, api_client: APIClient, test_user: StudyUser, other_user: StudyUser
+    ) -> None:
+        """The constraint is per-user, so two users can ban the same site."""
+        BannedSite.objects.create(url="https://www.youtube.com", user=other_user)
+        api_client.force_authenticate(user=test_user)
+
+        response = api_client.post(
+            "/api/add_prohibited_site/", {"url": "https://www.youtube.com"}, format="json"
+        )
+
+        assert response.status_code == status.HTTP_201_CREATED
+        assert BannedSite.objects.filter(url="https://www.youtube.com").count() == 2
+
+    def test_add_site_cannot_spoof_user(
+        self, api_client: APIClient, test_user: StudyUser, other_user: StudyUser
+    ) -> None:
+        """A client-supplied `user` field should be ignored in favor of request.user."""
+        api_client.force_authenticate(user=test_user)
+        data = {"url": "https://www.reddit.com", "user": other_user.id}
+
+        api_client.post("/api/add_prohibited_site/", data, format="json")
+
+        site = BannedSite.objects.get(url="https://www.reddit.com")
+        assert site.user == test_user
+        assert not BannedSite.objects.filter(user=other_user).exists()
+
+    def test_add_site_get_not_allowed(self, api_client: APIClient, test_user: StudyUser) -> None:
+        api_client.force_authenticate(user=test_user)
+
+        response = api_client.get("/api/add_prohibited_site/")
+
+        assert response.status_code == status.HTTP_405_METHOD_NOT_ALLOWED
 
 
 # Test Graveyard for tests that get generated but aren't useful *yet*

@@ -26,3 +26,12 @@ class Task(models.Model):
     due_date = models.DateTimeField()
     description = models.TextField(default="No description given")
     user = models.ForeignKey(StudyUser, on_delete=models.CASCADE)
+
+
+class BannedSite(models.Model):
+    # site_id will be automatically created by Django
+    url = models.URLField(max_length=200)
+    user = models.ForeignKey(StudyUser, on_delete=models.CASCADE)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["url", "user"], name="unique_per_user")]

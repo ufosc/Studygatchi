@@ -6,13 +6,22 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 from .models import StudyUser, Task  # TODO remove, should be serializer
-from .serializers import TaskSerializer
+from .serializers import BannedSiteSerializer, TaskSerializer
+
+#
+# APPLICATION HEALTH
+#
 
 
 @api_view(["GET"])
 def ping(_request: Request) -> Response:
     print(type(StudyUser))
     return Response("pong")
+
+
+#
+# TASKS
+#
 
 
 @api_view(["POST"])
@@ -91,5 +100,26 @@ def update_task(request: Request, pk: int) -> Response:
     if serializer.is_valid():
         serializer.save()
         return Response(serializer.data, status=status.HTTP_200_OK)
+
+    return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+#
+# PROHIBITED SITES
+#
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def add_prohibited_site(request: Request) -> Response:
+    if not request.user.is_active:
+        return Response(status=status.HTTP_403_FORBIDDEN)
+
+    serializer = BannedSiteSerializer(data=request.data, context={"request": request})
+
+    if serializer.is_valid():
+        # save and return
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
 
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
